@@ -1,0 +1,160 @@
+{
+    "name": "retry-primitives",
+    "version": "1.0.0",
+    "description": "Retry and circuit breaker as pure functions — exponential, decorrelated jitter, fibonacci backoff, consecutive and rolling-window breakers. JSON-serializable state, no clock reads, no I/O, no dependencies. Survives a process restart, so it works in Cloudflare Workers, Durable Objects, Lambda, queues, Deno and browsers.",
+    "license": "MIT",
+    "sideEffects": false,
+    "type": "module",
+    "engines": {
+        "node": ">=18"
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./backoff": {
+            "import": {
+                "types": "./dist/backoff/index.d.ts",
+                "default": "./dist/backoff/index.js"
+            },
+            "require": {
+                "types": "./dist/backoff/index.d.cts",
+                "default": "./dist/backoff/index.cjs"
+            }
+        },
+        "./breaker": {
+            "import": {
+                "types": "./dist/breaker/index.d.ts",
+                "default": "./dist/breaker/index.js"
+            },
+            "require": {
+                "types": "./dist/breaker/index.d.cts",
+                "default": "./dist/breaker/index.cjs"
+            }
+        },
+        "./classify": {
+            "import": {
+                "types": "./dist/classify/index.d.ts",
+                "default": "./dist/classify/index.js"
+            },
+            "require": {
+                "types": "./dist/classify/index.d.cts",
+                "default": "./dist/classify/index.cjs"
+            }
+        },
+        "./async": {
+            "import": {
+                "types": "./dist/async/index.d.ts",
+                "default": "./dist/async/index.js"
+            },
+            "require": {
+                "types": "./dist/async/index.d.cts",
+                "default": "./dist/async/index.cjs"
+            }
+        },
+        "./package.json": "./package.json"
+    },
+    "typesVersions": {
+        "*": {
+            "backoff": [
+                "./dist/backoff/index.d.ts"
+            ],
+            "breaker": [
+                "./dist/breaker/index.d.ts"
+            ],
+            "classify": [
+                "./dist/classify/index.d.ts"
+            ],
+            "async": [
+                "./dist/async/index.d.ts"
+            ]
+        }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:pkg": "publint && attw --pack .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "smoke": "node scripts/smoke.mjs",
+        "size": "size-limit",
+        "pack:verify": "npm pack --dry-run",
+        "changeset": "changeset",
+        "release": "npm run build && node scripts/publish-if-new.mjs",
+        "prepare": "husky"
+    },
+    "keywords": [
+        "retry",
+        "retries",
+        "backoff",
+        "exponential-backoff",
+        "jitter",
+        "decorrelated-jitter",
+        "fibonacci-backoff",
+        "circuit-breaker",
+        "breaker",
+        "resilience",
+        "fault-tolerance",
+        "retry-after",
+        "idempotency",
+        "pure-functions",
+        "serializable",
+        "stateless",
+        "edge",
+        "cloudflare-workers",
+        "durable-objects",
+        "lambda",
+        "queue",
+        "deno",
+        "typescript",
+        "zero-dependencies"
+    ],
+    "author": "Pavel Lazarchuk",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/PavelLazarchuk/retry-primitives.git"
+    },
+    "bugs": {
+        "url": "https://github.com/PavelLazarchuk/retry-primitives/issues"
+    },
+    "homepage": "https://github.com/PavelLazarchuk/retry-primitives#readme",
+    "devDependencies": {
+        "@arethetypeswrong/cli": "^0.18.5",
+        "@changesets/cli": "^2.31.1",
+        "@eslint/js": "^10.0.1",
+        "@size-limit/preset-small-lib": "^13.0.3",
+        "@types/node": "^24.13.3",
+        "eslint": "^10.7.0",
+        "eslint-config-prettier": "^10.1.8",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.0.8",
+        "prettier": "^3.9.5",
+        "publint": "^0.3.21",
+        "size-limit": "^13.0.3",
+        "tsup": "^8.5.1",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.64.0",
+        "vitest": "^4.1.10"
+    }
+}

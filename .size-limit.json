@@ -1,0 +1,39 @@
+[
+    {
+        "name": "backoff (all five policies)",
+        "path": "dist/backoff/index.js",
+        "limit": "1.5 kB",
+        "gzip": true
+    },
+    {
+        "name": "exponential only",
+        "path": "dist/backoff/index.js",
+        "import": "{ exponential }",
+        "limit": "1 kB",
+        "gzip": true
+    },
+    {
+        "name": "breaker (both, plus the error)",
+        "path": "dist/breaker/index.js",
+        "limit": "1.6 kB",
+        "gzip": true
+    },
+    {
+        "name": "classify",
+        "path": "dist/classify/index.js",
+        "limit": "900 B",
+        "gzip": true
+    },
+    {
+        "name": "index (everything pure)",
+        "path": "dist/index.js",
+        "limit": "3 kB",
+        "gzip": true
+    },
+    {
+        "name": "async (retry + protect)",
+        "path": "dist/async/index.js",
+        "limit": "1 kB",
+        "gzip": true
+    }
+]

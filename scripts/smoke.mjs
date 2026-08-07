@@ -152,4 +152,30 @@ assert.deepEqual(
     'CJS and ESM entry points disagree'
 );
 
+// Every entry point exporting CircuitOpenError must recognise the errors thrown
+// by the others. The CJS build gives each entry its own copy of the class, so
+// this is the check that catches a regression: a prototype-based `instanceof`
+// between two subpaths of one install fails, and fails silently.
+const holders = [
+    ['index', '/index'],
+    ['breaker', '/breaker/index'],
+    ['async', '/async/index'],
+];
+for (const [format, resolve] of [
+    ['cjs', path => require(`../dist${path}.cjs`)],
+    ['esm', path => load(`../dist${path}.js`)],
+]) {
+    const loaded = await Promise.all(holders.map(([, path]) => resolve(path)));
+
+    for (const [thrower, from] of loaded.entries()) {
+        const error = new from.CircuitOpenError('open', 1);
+
+        for (const [catcher, against] of loaded.entries()) {
+            const where = `${format}: ${holders[thrower][0]} error vs ${holders[catcher][0]}`;
+            assert.ok(error instanceof against.CircuitOpenError, `${where}: instanceof failed`);
+            assert.ok(against.isCircuitOpenError(error), `${where}: isCircuitOpenError failed`);
+        }
+    }
+}
+
 console.log(`smoke: ok on Node ${process.versions.node}`);

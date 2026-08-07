@@ -1,6 +1,6 @@
 {
     "name": "retry-primitives",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Retry and circuit breaker as pure functions — exponential, decorrelated jitter, fibonacci backoff, consecutive and rolling-window breakers. JSON-serializable state, no clock reads, no I/O, no dependencies. Survives a process restart, so it works in Cloudflare Workers, Durable Objects, Lambda, queues, Deno and browsers.",
     "license": "MIT",
     "sideEffects": false,

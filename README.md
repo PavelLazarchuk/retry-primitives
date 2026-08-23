@@ -483,7 +483,7 @@ npm install
 npm test          # vitest, no fake timers anywhere — time is injected
 npm run typecheck
 npm run build
-npm run size      # ./backoff must stay under 1.5 kB gzipped
+npm run size      # ./backoff must stay under 1.25 kB gzipped
 npm run lint:pkg  # publint + @arethetypeswrong/cli
 ```
 

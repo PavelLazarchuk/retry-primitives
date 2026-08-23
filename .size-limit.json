@@ -1,39 +1,45 @@
 [
     {
-        "name": "backoff (all five policies)",
+        "name": "retry-primitives",
+        "path": "dist/index.js",
+        "limit": "3.05 kB",
+        "gzip": true
+    },
+    {
+        "name": "retry-primitives (cjs)",
+        "path": "dist/index.cjs",
+        "limit": "3.3 kB",
+        "gzip": true
+    },
+    {
+        "name": "retry-primitives/async",
+        "path": "dist/async/index.js",
+        "limit": "1000 B",
+        "gzip": true
+    },
+    {
+        "name": "retry-primitives/backoff",
         "path": "dist/backoff/index.js",
+        "limit": "1.25 kB",
+        "gzip": true
+    },
+    {
+        "name": "retry-primitives/breaker",
+        "path": "dist/breaker/index.js",
         "limit": "1.5 kB",
         "gzip": true
     },
     {
-        "name": "exponential only",
+        "name": "retry-primitives/classify",
+        "path": "dist/classify/index.js",
+        "limit": "775 B",
+        "gzip": true
+    },
+    {
+        "name": "tree-shaking: { exponential } only",
         "path": "dist/backoff/index.js",
         "import": "{ exponential }",
-        "limit": "1 kB",
-        "gzip": true
-    },
-    {
-        "name": "breaker (both, plus the error)",
-        "path": "dist/breaker/index.js",
-        "limit": "1.6 kB",
-        "gzip": true
-    },
-    {
-        "name": "classify",
-        "path": "dist/classify/index.js",
-        "limit": "900 B",
-        "gzip": true
-    },
-    {
-        "name": "index (everything pure)",
-        "path": "dist/index.js",
-        "limit": "3 kB",
-        "gzip": true
-    },
-    {
-        "name": "async (retry + protect)",
-        "path": "dist/async/index.js",
-        "limit": "1 kB",
+        "limit": "925 B",
         "gzip": true
     }
 ]

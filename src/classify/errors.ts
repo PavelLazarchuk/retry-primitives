@@ -32,7 +32,12 @@ export function isNetworkError(error: unknown, depth = 4): boolean {
     const code = (error as Error & { code?: unknown }).code;
     if (typeof code === 'string' && NETWORK_CODES.has(code)) return true;
 
-    if (error.name === 'TypeError' && /fetch failed|network|load failed/i.test(error.message)) {
+    if (
+        error.name === 'TypeError' &&
+        /^(?:fetch failed|failed to fetch|load failed|networkerror\b|network request failed|the network connection was lost)/i.test(
+            error.message
+        )
+    ) {
         return true;
     }
 

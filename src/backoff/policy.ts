@@ -7,6 +7,7 @@ export interface BackoffOptions {
     maxAttempts?: number;
     deadlineMs?: number;
     maxDelayMs?: number;
+    maxRetryAfterMs?: number;
     jitter?: JitterMode;
     random?: () => number;
 }
@@ -23,6 +24,7 @@ export function backoff(delayFor: DelayFor, options: BackoffOptions = {}): Polic
     const maxAttempts = assertCount(options.maxAttempts ?? Infinity, 'maxAttempts');
     const deadlineMs = assertBound(options.deadlineMs ?? Infinity, 'deadlineMs');
     const maxDelayMs = assertBound(options.maxDelayMs ?? 30_000, 'maxDelayMs');
+    const maxRetryAfterMs = assertBound(options.maxRetryAfterMs ?? Infinity, 'maxRetryAfterMs');
     const jitter = options.jitter ?? 'full';
     const random = options.random ?? Math.random;
 
@@ -50,12 +52,14 @@ export function backoff(delayFor: DelayFor, options: BackoffOptions = {}): Polic
         let delayMs = Math.round(applyJitter(Math.min(curve, maxDelayMs), jitter, random));
 
         if (outcome?.retryAfterMs !== undefined) {
-            delayMs = Math.max(delayMs, assertDuration(outcome.retryAfterMs, 'retryAfterMs'));
+            const retryAfterMs = assertDuration(outcome.retryAfterMs, 'retryAfterMs');
+            if (retryAfterMs > maxRetryAfterMs) return stop('retryAfter');
+            delayMs = Math.max(delayMs, retryAfterMs);
         }
 
         if (!Number.isFinite(delayMs)) {
             throw new RangeError(
-                `retry-primitives: the delay for attempt ${attempts} is not finite — cap it with maxDelayMs`
+                `retry-primitives: the delay for attempt ${attempts} is not finite — cap it with maxDelayMs, or maxRetryAfterMs for a server-supplied delay`
             );
         }
 

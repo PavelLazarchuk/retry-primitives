@@ -206,7 +206,7 @@ const result = await retry(() => upstream.call(() => fetch(url)), {
 });
 ```
 
-`protect` is the single-process convenience — it keeps the breaker state in a closure. `state()` and `onChange` are the seam back to the pure layer when the state needs to go somewhere else.
+`protect` is the single-process convenience — it keeps the breaker state in a closure. A call only reports its outcome to the phase that admitted it: a slow call let through while the circuit was closed, which settles after the breaker has opened or moved to half-open, is ignored rather than counted as a probe (or as a fresh failure that re-trips it). The phase is read from the `status` and `changedAt` fields of the state, so a custom breaker whose state lacks them gets no such filtering. `state()` and `onChange` are the seam back to the pure layer when the state needs to go somewhere else.
 
 ### Seeing what a configuration actually does
 
@@ -256,13 +256,14 @@ exponential({ baseMs: 100, maxAttempts: 5, random: seededPrng() });
 
 ### Budgets
 
-Every policy takes the same three limits, and **at least one stopping condition is required** — a policy with neither `maxAttempts` nor `deadlineMs` is an infinite loop, so it throws rather than build one. `maxAttempts: Infinity` is accepted, because retrying forever behind a breaker is a real choice; it just has to be spelled out.
+Every policy takes the same limits, and **at least one stopping condition is required** — a policy with neither `maxAttempts` nor `deadlineMs` is an infinite loop, so it throws rather than build one. `maxAttempts: Infinity` is accepted, because retrying forever behind a breaker is a real choice; it just has to be spelled out.
 
-| Option        | Default  | Meaning                                                              |
-| ------------- | -------- | -------------------------------------------------------------------- |
-| `maxAttempts` | none     | total attempts, counting the first                                   |
-| `deadlineMs`  | none     | wall-clock budget for the whole operation, measured from `startedAt` |
-| `maxDelayMs`  | `30 000` | ceiling on a single delay, applied before jitter                     |
+| Option            | Default  | Meaning                                                                                       |
+| ----------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `maxAttempts`     | none     | total attempts, counting the first                                                            |
+| `deadlineMs`      | none     | wall-clock budget for the whole operation, measured from `startedAt`                          |
+| `maxDelayMs`      | `30 000` | ceiling on a single delay, applied before jitter                                              |
+| `maxRetryAfterMs` | none     | longest `retryAfterMs` the policy will wait; anything longer stops with reason `'retryAfter'` |
 
 `maxDelayMs` defaults to something rather than nothing because an uncapped exponential curve is measured in days within twenty attempts, which is never what anyone means. Pass `Infinity` to opt out.
 
@@ -274,7 +275,7 @@ interface Decision {
     delayMs: number; // how long to wait first; 0 when retry is false
     attempts: number; // attempts made so far, counting the one that just failed
     remainingMs: number; // deadline budget left at `now`; Infinity when unbounded
-    reason?: 'maxAttempts' | 'deadline' | 'nonRetryable'; // set iff retry is false
+    reason?: 'maxAttempts' | 'deadline' | 'nonRetryable' | 'retryAfter'; // set iff retry is false
 }
 ```
 
@@ -283,7 +284,7 @@ Rules that hold for every policy, and are asserted for every policy in the test 
 - **A terminal decision costs nothing.** `next` returns the _same state reference_ it was given when it stops.
 - **`next` never mutates its input.** A retry returns a new object.
 - **The next attempt starts strictly inside the deadline.** Waiting past it only to fail on arrival wastes the caller's time, so the policy stops instead.
-- **`retryAfterMs` from an outcome is a floor, not a suggestion.** The delay is never shorter, and `maxDelayMs` does not cap it — it is an instruction from the server, not one of your knobs. It is still checked against the deadline.
+- **`retryAfterMs` from an outcome is a floor, not a suggestion.** The delay is never shorter, and `maxDelayMs` does not cap it — it is an instruction from the server, not one of your knobs. It is still checked against the deadline. Without a `deadlineMs`, a server answering `Retry-After: 86400` puts the caller to sleep for a day; set `maxRetryAfterMs` to give up instead (reason `'retryAfter'`).
 - **State survives `JSON.parse(JSON.stringify(state))`** with identical behaviour.
 - **No policy reads a clock.** `now` is always supplied by the caller, in milliseconds.
 - **A backwards clock jump cannot corrupt anything.** Elapsed time is clamped at zero.
@@ -367,7 +368,7 @@ errorOutcome(error); // the conservative default: transport failures and timeout
 Two details that are easy to get wrong and are handled here:
 
 - **`Date.parse` is far too eager.** `Date.parse('1.5')` is a real timestamp in 2001, so a malformed `Retry-After: 1.5` would silently become "retry immediately". `parseRetryAfter` requires the day name that every HTTP-date form begins with, and reports anything else as unparseable — which lets the policy's own curve decide.
-- **`fetch` hides the useful part.** Node rejects with a bare `TypeError: fetch failed` and puts the actual `ECONNREFUSED` one level down in `cause`. `isNetworkError` walks the chain, undici's `UND_ERR_*` codes included.
+- **`fetch` hides the useful part.** Node rejects with a bare `TypeError: fetch failed` and puts the actual `ECONNREFUSED` one level down in `cause`. `isNetworkError` walks the chain, undici's `UND_ERR_*` codes included. Without a code, a `TypeError` counts only when its message is one a runtime actually uses for a failed request — undici's `fetch failed`, Chromium's `Failed to fetch`, Firefox's `NetworkError when attempting to fetch resource.`, Safari's `Load failed` and `The network connection was lost.`, React Native's `Network request failed` — so a bug that merely mentions the network is not retried.
 
 ## Concurrency
 
@@ -426,6 +427,7 @@ interface BackoffOptions {
     maxAttempts?: number;   // total attempts, counting the first
     deadlineMs?: number;    // budget for the whole operation
     maxDelayMs?: number;    // ceiling on one delay, before jitter; default 30_000
+    maxRetryAfterMs?: number; // longest Retry-After to honour; longer stops with 'retryAfter'
     jitter?: 'none' | 'full' | 'equal';  // default 'full'
     random?: () => number;  // default Math.random
 }

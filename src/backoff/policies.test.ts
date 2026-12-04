@@ -218,3 +218,35 @@ describe('preview', () => {
         expect(() => preview(forever, Infinity)).toThrow(TypeError);
     });
 });
+
+describe('maxRetryAfterMs', () => {
+    const policy = constant({
+        delayMs: 10,
+        maxAttempts: 5,
+        jitter: 'none',
+        maxRetryAfterMs: 60_000,
+    });
+
+    it('honours a Retry-After within the cap', () => {
+        const decision = policy.peek(policy.init(T0), T0, { retryAfterMs: 60_000 });
+        expect(decision).toMatchObject({ retry: true, delayMs: 60_000 });
+    });
+
+    it('gives up with reason retryAfter when the server asks for longer', () => {
+        const state = policy.init(T0);
+        const { state: next, decision } = policy.next(state, T0, { retryAfterMs: 86_400_000 });
+        expect(decision).toMatchObject({ retry: false, reason: 'retryAfter', delayMs: 0 });
+        expect(next).toBe(state);
+    });
+
+    it('is unbounded by default', () => {
+        const open = constant({ delayMs: 10, maxAttempts: 5, jitter: 'none' });
+        expect(open.peek(open.init(T0), T0, { retryAfterMs: 86_400_000 }).delayMs).toBe(86_400_000);
+    });
+
+    it('rejects a non-positive cap', () => {
+        expect(() => constant({ delayMs: 10, maxAttempts: 5, maxRetryAfterMs: 0 })).toThrow(
+            TypeError
+        );
+    });
+});

@@ -105,6 +105,25 @@ describe('error classification', () => {
         expect(isNetworkError(failure)).toBe(true);
     });
 
+    it('recognises the fetch failure message of every major browser', () => {
+        for (const message of [
+            'Failed to fetch',
+            'NetworkError when attempting to fetch resource.',
+            'Load failed',
+            'Network request failed',
+            'The network connection was lost.',
+        ]) {
+            expect(isNetworkError(new TypeError(message)), message).toBe(true);
+        }
+    });
+
+    it('does not mistake a programming error that mentions the network for a network failure', () => {
+        const bug = new TypeError("Cannot read properties of undefined (reading 'network')");
+
+        expect(isNetworkError(bug)).toBe(false);
+        expect(errorOutcome(bug)).toEqual({ retryable: false });
+    });
+
     it('survives a cause chain that loops', () => {
         const looping = new Error('outer') as Error & { cause?: unknown };
         looping.cause = looping;

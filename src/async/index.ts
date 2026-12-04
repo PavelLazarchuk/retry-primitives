@@ -1,5 +1,6 @@
 import { CircuitOpenError } from '../breaker/errors';
 import { isAbortError } from '../classify/errors';
+import type { BreakerCore } from '../breaker/machine';
 import type { Breaker, BreakerStatus, Decision, Outcome, Policy } from '../core/types';
 
 const abort = () => new DOMException('This operation was aborted', 'AbortError');
@@ -117,6 +118,12 @@ export function protect<S>(breaker: Breaker<S>, options: ProtectOptions<S> = {})
     const isFailure = options.isFailure ?? (error => !isAbortError(error));
     let current = options.state ?? breaker.init(clock());
 
+    const samePhase = (a: S, b: S) => {
+        const left = a as Partial<BreakerCore> | null | undefined;
+        const right = b as Partial<BreakerCore> | null | undefined;
+        return left?.status === right?.status && left?.changedAt === right?.changedAt;
+    };
+
     const commit = (next: S) => {
         if (next === current) return;
 
@@ -135,13 +142,17 @@ export function protect<S>(breaker: Breaker<S>, options: ProtectOptions<S> = {})
 
             if (!verdict.ok) throw new CircuitOpenError(verdict.status, verdict.retryAfterMs);
 
+            const admitted = current;
+
             try {
                 const result = await fn();
-                commit(breaker.succeed(current, clock()));
+                if (samePhase(admitted, current)) commit(breaker.succeed(current, clock()));
 
                 return result;
             } catch (error) {
-                if (isFailure(error)) commit(breaker.fail(current, clock()));
+                if (isFailure(error) && samePhase(admitted, current)) {
+                    commit(breaker.fail(current, clock()));
+                }
 
                 throw error;
             }

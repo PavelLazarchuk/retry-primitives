@@ -346,6 +346,62 @@ describe('protect', () => {
 
         expect(guarded.status()).toBe('closed');
     });
+
+    it('ignores a slow call admitted before the breaker opened when it settles during a probe', async () => {
+        let clock = T0;
+        const guarded = protect(breaker(), { now: () => clock });
+        const boom = async () => {
+            throw new Error('down');
+        };
+        let releaseSlow!: () => void;
+        const slow = guarded.call(() => new Promise<string>(r => (releaseSlow = () => r('late'))));
+        let releaseProbe!: () => void;
+
+        await guarded.call(boom).catch(() => {});
+        await guarded.call(boom).catch(() => {});
+        expect(guarded.status()).toBe('open');
+
+        clock = T0 + 50;
+        const probe = guarded.call(() => new Promise<string>(r => (releaseProbe = () => r('ok'))));
+        expect(guarded.status()).toBe('halfOpen');
+
+        releaseSlow();
+        await expect(slow).resolves.toBe('late');
+        expect(guarded.status()).toBe('halfOpen');
+
+        releaseProbe();
+        await expect(probe).resolves.toBe('ok');
+        expect(guarded.status()).toBe('closed');
+    });
+
+    it('does not let late failures from before a trip re-trip the breaker', async () => {
+        let clock = T0;
+        const guarded = protect(breaker(), { now: () => clock });
+        const rejecters: (() => void)[] = [];
+        const pending = Array.from({ length: 3 }, () =>
+            guarded
+                .call(
+                    () =>
+                        new Promise<never>((_, reject) =>
+                            rejecters.push(() => reject(new Error('timeout')))
+                        )
+                )
+                .catch(() => {})
+        );
+
+        rejecters[0]!();
+        rejecters[1]!();
+        await Promise.all([pending[0], pending[1]]);
+        expect(guarded.status()).toBe('open');
+
+        clock = T0 + 50;
+        await guarded.call(async () => 'back');
+        expect(guarded.status()).toBe('closed');
+
+        rejecters[2]!();
+        await pending[2];
+        expect(guarded.state()).toMatchObject({ status: 'closed', failures: 0 });
+    });
 });
 
 describe('a breaker and a policy together', () => {

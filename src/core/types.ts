@@ -1,4 +1,4 @@
-export type StopReason = 'maxAttempts' | 'deadline' | 'nonRetryable';
+export type StopReason = 'maxAttempts' | 'deadline' | 'nonRetryable' | 'retryAfter';
 
 export interface RetryState {
     attempts: number;

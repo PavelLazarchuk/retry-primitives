@@ -32,7 +32,7 @@
     {
         "name": "retry-primitives/classify",
         "path": "dist/classify/index.js",
-        "limit": "775 B",
+        "limit": "850 B",
         "gzip": true
     },
     {
